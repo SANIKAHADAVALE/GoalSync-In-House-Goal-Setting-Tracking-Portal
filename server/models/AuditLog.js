@@ -8,30 +8,38 @@ const auditLogSchema = new mongoose.Schema(
       enum: [
         "GOAL_CREATED",
         "GOAL_UPDATED",
+        "GOAL_DELETED",
+        "GOAL_SUBMITTED",
         "GOAL_APPROVED",
         "GOAL_REJECTED",
+        "GOAL_UNLOCKED",
+        "MANAGER_EDIT",
         "COMMENT_ADDED",
+        "CHECK_IN",
+        "EVIDENCE_UPLOADED",
+        "CYCLE_UPDATED",
+        "ESCALATION_RUN",
+        "USER_UPDATED",
         "GOALS_VIEWED",
       ],
     },
-
     user: {
       type: String,
       required: true,
     },
-
     role: {
       type: String,
-      enum: ["EMPLOYEE", "MANAGER"],
+      enum: ["Employee", "Manager", "Admin"],
       required: true,
     },
-
     goalId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Goal",
     },
-
-    message: String,
+    message: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );
