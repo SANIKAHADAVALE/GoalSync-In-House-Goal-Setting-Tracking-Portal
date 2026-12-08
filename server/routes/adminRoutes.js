@@ -2,83 +2,52 @@ const express = require("express");
 const router = express.Router();
 
 const Goal = require("../models/Goal");
-
 const authMiddleware = require("../middleware/authMiddleware");
+const { authorizeRoles } = authMiddleware;
+const { createAuditLog } = require("../utils/createAuditLog");
+const { createNotification } = require("../utils/createNotification");
 
-const { createAuditLog } =
-require("../utils/createAuditLog");
+// Unlock Goal (Admin only)
+router.put(
+  "/unlock/:id",
+  authMiddleware,
+  authorizeRoles("Admin"),
+  async (req, res) => {
+    try {
+      const goal = await Goal.findById(req.params.id);
+      if (!goal) {
+        return res.status(404).json({ message: "Goal not found" });
+      }
 
-// =========================
-// Unlock Goal
-// =========================
+      goal.locked = false;
+      goal.approved = false;
+      goal.submitted = false;
+      await goal.save();
 
-router.put("/unlock/:id",
-authMiddleware,
-async(req,res)=>{
+      await createAuditLog({
+        action: "GOAL_UNLOCKED",
+        user: req.user.email,
+        role: req.user.role,
+        goalId: goal._id,
+        message: `Goal unlocked by Admin: ${goal.goalTitle}`,
+      });
 
-try{
+      for (const empId of goal.employeeIds) {
+        await createNotification({
+          userId: empId,
+          title: "Goal Unlocked",
+          message: `${goal.goalTitle} has been unlocked by an Admin.`,
+        });
+      }
 
-if(req.user.role !== "Admin"){
-
-return res.status(403).json({
-
-message:"Only Admin can unlock goals."
-
-});
-
-}
-
-const goal =
-await Goal.findById(req.params.id);
-
-if(!goal){
-
-return res.status(404).json({
-
-message:"Goal not found"
-
-});
-
-}
-
-goal.locked = false;
-
-goal.approved = false;
-
-await goal.save();
-
-await createAuditLog({
-
-action:"GOAL_UNLOCKED",
-
-user:req.user.email,
-
-role:req.user.role,
-
-goalId:goal._id,
-
-message:"Goal unlocked by Admin"
-
-});
-
-res.json({
-
-message:"Goal Unlocked Successfully",
-
-goal
-
-});
-
-}catch(error){
-
-res.status(500).json({
-
-message:error.message
-
-});
-
-}
-
-});
+      res.json({
+        message: "Goal Unlocked Successfully",
+        goal,
+      });
+    } catch (error) {
+      res.status(500).json({ message: error.message });
+    }
+  }
+);
 
 module.exports = router;

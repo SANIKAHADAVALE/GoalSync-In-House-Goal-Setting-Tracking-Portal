@@ -1,360 +1,196 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import Sidebar from "../components/Sidebar";
+import { toast } from "react-toastify";
+import axiosClient from "../api/axiosClient";
+import { useAuth } from "../context/AuthContext";
+import DashboardLayout from "../components/DashboardLayout";
+import StatsCard from "../components/StatsCard";
+import StatusBadge from "../components/StatusBadge";
 
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import AssignmentLateIcon from "@mui/icons-material/AssignmentLate";
 import ErrorIcon from "@mui/icons-material/Error";
-import SearchIcon from "@mui/icons-material/Search";
-
-function EscalationDashboard(){
-
-const token=
-localStorage.getItem("token");
-
-const [rows,setRows]=
-useState([]);
-const [search,setSearch]=useState("");
-const [levelFilter,setLevelFilter]=useState("All");
-useEffect(()=>{
-
-fetchEscalations();
-
-},[]);
-
-const fetchEscalations=
-async()=>{
-
-const res=
-await axios.get(
-
-"http://localhost:5000/api/escalations",
-
-{
-
-headers:{
-
-Authorization:`Bearer ${token}`
-
-}
-
-}
-
-);
-
-setRows(res.data);
-
-};
-
-return(
-<>
-<Sidebar/>
-
-<div
-style={{
-marginLeft:"240px",
-padding:"30px",
-background:"#f5f7fb",
-minHeight:"100vh"
-}}
->
-
-<h1
-style={{
-color:"#1565C0",
-marginBottom:"25px"
-}}
->
-🚨 Escalation Center
-</h1>
-
-{/* Summary Cards */}
-
-<div
-style={{
-display:"grid",
-gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",
-gap:"20px",
-marginBottom:"30px"
-}}
->
-
-<Card
-title="Total Escalations"
-value={rows.length}
-color="#1565C0"
-icon={<AssignmentLateIcon fontSize="large"/>}
-/>
-
-<Card
-title="High Level"
-value={rows.filter(r=>r.level==="High").length}
-color="#d32f2f"
-icon={<WarningAmberIcon fontSize="large"/>}
-/>
-
-<Card
-title="Medium Level"
-value={rows.filter(r=>r.level==="Medium").length}
-color="#f57c00"
-icon={<ErrorIcon fontSize="large"/>}
-/>
-
-<Card
-title="Low Level"
-value={rows.filter(r=>r.level==="Low").length}
-color="#43a047"
-icon={<AssignmentLateIcon fontSize="large"/>}
-/>
-
-</div>
-
-{/* Search */}
-
-<div
-style={{
-display:"flex",
-gap:"20px",
-marginBottom:"25px"
-}}
->
-
-<div
-style={{
-display:"flex",
-alignItems:"center",
-background:"white",
-padding:"10px",
-borderRadius:"10px",
-flex:1,
-boxShadow:"0 2px 8px rgba(0,0,0,.1)"
-}}
->
-
-<SearchIcon/>
-
-<input
-
-type="text"
-
-placeholder="Search User"
-
-value={search}
-
-onChange={(e)=>setSearch(e.target.value)}
-
-style={{
-border:"none",
-outline:"none",
-marginLeft:"10px",
-width:"100%"
-}}
-
-/>
-
-</div>
-
-<select
-
-value={levelFilter}
-
-onChange={(e)=>setLevelFilter(e.target.value)}
-
-style={{
-padding:"10px",
-borderRadius:"10px"
-}}
->
-
-<option>All</option>
-<option>High</option>
-<option>Medium</option>
-<option>Low</option>
-
-</select>
-
-</div>
-
-{/* Table */}
-
-<div
-style={{
-background:"white",
-padding:"20px",
-borderRadius:"15px",
-boxShadow:"0 4px 15px rgba(0,0,0,.15)"
-}}
->
-
-<table
-width="100%"
-cellPadding="12"
-style={{
-borderCollapse:"collapse"
-}}
->
-
-<thead>
-
-<tr
-style={{
-background:"#1565C0",
-color:"white"
-}}
->
-
-<th>User</th>
-<th>Reason</th>
-<th>Level</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-{
-rows
-
-.filter(item=>{
-
-const matchesSearch=
-item.userId?.name
-?.toLowerCase()
-.includes(search.toLowerCase());
-
-const matchesLevel=
-levelFilter==="All" ||
-item.level===levelFilter;
-
-return matchesSearch && matchesLevel;
-
-})
-
-.map(item=>(
-
-<tr
-key={item._id}
-style={{
-borderBottom:"1px solid #ddd"
-}}
->
-
-<td>
-
-{item.userId?.name}
-
-</td>
-
-<td>
-
-{item.reason}
-
-</td>
-
-<td>
-
-<span
-style={{
-padding:"6px 12px",
-borderRadius:"20px",
-background:
-item.level==="High"
-?
-"#ffebee"
-:
-item.level==="Medium"
-?
-"#fff3e0"
-:
-"#e8f5e9",
-
-color:
-item.level==="High"
-?
-"#d32f2f"
-:
-item.level==="Medium"
-?
-"#ef6c00"
-:
-"#2e7d32",
-
-fontWeight:"bold"
-}}
->
-
-{item.level}
-
-</span>
-
-</td>
-
-</tr>
-
-))
-
-}
-
-</tbody>
-
-</table>
-
-</div>
-
-</div>
-
-</>
-
-
-);
-
-}
-function Card({
-
-title,
-
-value,
-
-color,
-
-icon
-
-}){
-
-return(
-
-<div
-style={{
-background:color,
-color:"white",
-padding:"25px",
-borderRadius:"15px",
-display:"flex",
-justifyContent:"space-between",
-alignItems:"center",
-boxShadow:"0 5px 20px rgba(0,0,0,.2)"
-}}
->
-
-<div>
-
-<h3>{title}</h3>
-
-<h1>{value}</h1>
-
-</div>
-
-<div>
-
-{icon}
-
-</div>
-
-</div>
-
-);
-
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
+
+function EscalationDashboard() {
+  const { user } = useAuth();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState("All");
+
+  const fetchEscalations = async () => {
+    try {
+      const res = await axiosClient.get("/escalations");
+      setRows(Array.isArray(res.data) ? res.data : []);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to load escalations");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEscalations();
+  }, []);
+
+  const runEscalations = async () => {
+    try {
+      const res = await axiosClient.post("/escalations/run");
+      toast.success(res.data.message);
+      fetchEscalations();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to run escalation");
+    }
+  };
+
+  const resolveEscalation = async (id) => {
+    try {
+      await axiosClient.put(`/escalations/resolve/${id}`);
+      toast.success("Escalation resolved");
+      fetchEscalations();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to resolve");
+    }
+  };
+
+  const filtered = rows.filter((item) => {
+    const userName = item.userId?.name?.toLowerCase() || "";
+    const reason = item.reason?.toLowerCase() || "";
+    const matchesSearch =
+      userName.includes(search.toLowerCase()) ||
+      reason.includes(search.toLowerCase());
+    const matchesLevel = levelFilter === "All" || item.level === levelFilter;
+    return matchesSearch && matchesLevel;
+  });
+
+  return (
+    <DashboardLayout
+      title="Escalation Center"
+      subtitle="Track overdue or pending goal approvals and resolve bottlenecks."
+      actions={
+        user?.role === "Admin" && (
+          <button
+            type="button"
+            onClick={runEscalations}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          >
+            <WarningAmberIcon fontSize="small" />
+            Run Escalation Scan
+          </button>
+        )
+      }
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatsCard
+          title="Total Escalations"
+          value={rows.length}
+          icon={<AssignmentLateIcon />}
+          color="blue"
+        />
+        <StatsCard
+          title="High Priority"
+          value={rows.filter((r) => r.level === "High").length}
+          icon={<WarningAmberIcon />}
+          color="rose"
+        />
+        <StatsCard
+          title="Medium Priority"
+          value={rows.filter((r) => r.level === "Medium").length}
+          icon={<ErrorIcon />}
+          color="amber"
+        />
+        <StatsCard
+          title="Resolved"
+          value={rows.filter((r) => r.status === "Resolved").length}
+          icon={<CheckCircleOutlineIcon />}
+          color="green"
+        />
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <input
+            type="text"
+            placeholder="Search employee or escalation reason..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600 sm:w-72"
+          />
+          <select
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          >
+            <option value="All">All Levels</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              <tr>
+                <th className="px-5 py-3.5">Employee</th>
+                <th className="px-4 py-3.5">Goal</th>
+                <th className="px-4 py-3.5">Reason</th>
+                <th className="px-4 py-3.5">Level</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="px-5 py-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-10 text-center text-slate-500">
+                    Loading escalations...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-10 text-center text-slate-500">
+                    No escalations found.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr key={item._id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-4 font-semibold text-slate-900">
+                      {item.userId?.name || "Unassigned"}
+                    </td>
+                    <td className="px-4 py-4 text-slate-700">
+                      {item.goalId?.goalTitle || "-"}
+                    </td>
+                    <td className="px-4 py-4 text-slate-600">{item.reason}</td>
+                    <td className="px-4 py-4">
+                      <StatusBadge status={item.level || "Medium"} />
+                    </td>
+                    <td className="px-4 py-4">
+                      <StatusBadge status={item.status || "Open"} />
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {item.status !== "Resolved" ? (
+                        <button
+                          type="button"
+                          onClick={() => resolveEscalation(item._id)}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          Mark Resolved
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">Resolved</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
 }
 
 export default EscalationDashboard;
